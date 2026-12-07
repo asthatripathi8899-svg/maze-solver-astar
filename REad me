@@ -1,1 +1,304 @@
 
+# Maze Solver Using A\* Search Algorithm
+
+An Artificial Intelligence project that finds a shortest route through a
+maze using the **A\* (A-Star) search algorithm**. The maze is
+represented as a 2D grid, and the algorithm avoids walls while searching
+from a start cell to a goal cell.
+
+This project includes two Python implementations:
+
+1.  **`maze_solver.py`** --- a standalone grid-based solver with
+    Manhattan and Euclidean heuristics, console output, optional
+    Matplotlib plotting, random mazes, and unreachable-goal handling.
+2.  **`astar_pyamaze.py`** --- a graphical version using the `pyamaze`
+    library. It animates the search and displays the discovered route
+    and final route in different colours.
+
+> Keep the two code listings in separate files. They are two versions of
+> the same project, not one combined Python program.
+
+------------------------------------------------------------------------
+
+## 1. Project Objectives
+
+-   Represent a maze as a two-dimensional grid.
+-   Treat each open cell as a node in a graph.
+-   Find a shortest path from the start (`S`) to the goal (`G`).
+-   Avoid blocked cells (walls).
+-   Compare two heuristic functions: Manhattan and Euclidean distance.
+-   Show the explored cells and the final path.
+-   Detect when the goal cannot be reached.
+
+## 2. How A\* Search Works
+
+A\* is an informed search algorithm. It chooses which node to explore
+using:
+
+``` text
+f(n) = g(n) + h(n)
+```
+
+-   **g(n):** actual cost from the start to the current node.
+-   **h(n):** estimated cost from the current node to the goal.
+-   **f(n):** estimated total cost of a route through the current node.
+
+The algorithm repeatedly selects a node with the smallest `f(n)` value,
+checks its valid neighbours, and updates their costs when it finds a
+better route.
+
+### Heuristics used
+
+**Manhattan distance**
+
+``` text
+h(a, b) = |row1 - row2| + |col1 - col2|
+```
+
+It estimates distance using horizontal and vertical movement. This is a
+suitable heuristic for this project's four-directional grid when each
+move costs 1.
+
+**Euclidean distance**
+
+``` text
+h(a, b) = sqrt((row1 - row2)^2 + (col1 - col2)^2)
+```
+
+It measures straight-line distance. It is also admissible for
+four-directional movement with unit step costs, although Manhattan
+distance is generally more informative for this movement model.
+
+## 3. Maze Representation
+
+In `maze_solver.py`, the maze is stored as a list of strings:
+
+-   `S` --- start cell.
+-   `G` --- goal cell.
+-   `.` --- open cell.
+-   `#` --- wall.
+
+Example:
+
+``` text
+S..#
+.#..
+...G
+```
+
+Each cell is identified by a coordinate `(row, column)`. The solver
+considers the four possible directions: up, down, left, and right. A
+neighbour is accepted only if it is inside the grid and is not a wall.
+
+In the `pyamaze` version, the library creates the maze and stores the
+available passages in its maze map.
+
+## 4. Main Parts of the Implementation
+
+### A. Maze class
+
+The `Maze` class stores the grid, its dimensions, and the start and goal
+coordinates. It also provides methods to check whether a cell is open
+and to generate its valid neighbours.
+
+### B. Heuristic functions
+
+The `manhattan()` and `euclidean()` functions estimate the remaining
+distance to the goal. The `HEURISTICS` dictionary lets the command-line
+program select either function.
+
+### C. A\* search
+
+The `astar()` function maintains:
+
+-   **Open priority queue (`open_heap`):** nodes waiting to be explored,
+    ordered by estimated total cost.
+-   **`g_score`:** best known cost from the start to each discovered
+    node.
+-   **`came_from`:** parent of each node, used to rebuild the route.
+-   **Closed set (`closed`):** nodes already expanded.
+-   **`explored`:** order in which nodes were expanded, used for
+    reporting and visualization.
+
+When the goal is reached, `_reconstruct()` follows the parent links
+backwards and reverses the result to produce a start-to-goal path. If
+the priority queue becomes empty before the goal is found, the solver
+reports that no path exists.
+
+### D. Visualization
+
+The standalone version prints a maze in the console:
+
+-   `S` --- start.
+-   `G` --- goal.
+-   `#` --- wall.
+-   `o` --- explored cell not on the final route.
+-   `*` --- final route.
+
+With `--plot`, Matplotlib displays a grid plot. The `pyamaze` version
+animates the search and route using coloured agents.
+
+## 5. Requirements
+
+### Standalone version
+
+-   Python 3.8 or later is recommended.
+-   The search implementation uses Python standard-library modules:
+    `argparse`, `heapq`, `math`, `random`, and `dataclasses`.
+-   Matplotlib is optional and is only needed for the plot.
+
+Install Matplotlib if you want plotting:
+
+``` bash
+python -m pip install matplotlib
+```
+
+### Graphical pyamaze version
+
+Install the library:
+
+``` bash
+python -m pip install pyamaze
+```
+
+## 6. How to Run
+
+Save the standalone code as **`maze_solver.py`**.
+
+Run the built-in demo:
+
+``` bash
+python maze_solver.py
+```
+
+Use Euclidean distance:
+
+``` bash
+python maze_solver.py --heuristic euclidean
+```
+
+Generate a random maze with 20 rows and 40 columns:
+
+``` bash
+python maze_solver.py --random 20 40
+```
+
+Generate a repeatable random maze using a seed:
+
+``` bash
+python maze_solver.py --random 20 40 --seed 10
+```
+
+Test an unreachable-goal example:
+
+``` bash
+python maze_solver.py --unreachable
+```
+
+Show the Matplotlib plot:
+
+``` bash
+python maze_solver.py --plot
+```
+
+Save the `pyamaze` code separately as **`astar_pyamaze.py`**, install
+`pyamaze`, and run:
+
+``` bash
+python astar_pyamaze.py
+```
+
+## 7. Understanding the Output
+
+The standalone solver reports the selected heuristic, number of expanded
+nodes, and path length when a route is found. If the goal is
+unreachable, it prints a no-path message.
+
+The graphical `pyamaze` code uses: - Blue agent/footprints for the
+search trace. - Yellow agent/footprints for the parent-link route traced
+from the goal side. - Red agent for the final route from the start to
+the goal.
+
+The exact display depends on the maze generated by the library.
+
+## 8. Testing
+
+Useful test cases include:
+
+1.  **Normal maze:** a route exists; check that the solver returns a
+    path.
+2.  **Blocked route:** no route exists; check that the solver reports
+    the goal as unreachable.
+3.  **Different heuristics:** run with Manhattan and Euclidean and
+    compare path costs and expanded-node counts.
+4.  **Random mazes:** try different grid sizes and seeds.
+5.  **Open maze:** use a maze with few walls and observe how the search
+    behaves.
+
+For the same maze and movement costs, both admissible heuristics should
+allow A\* to return an optimal path. The number of expanded nodes can
+differ.
+
+## 9. Results Mentioned in the Project Report
+
+The supplied report abstract describes an experiment using 200 randomly
+generated 30 × 30 grids with 25% walls. It reports that 141 grids were
+solvable. On those solvable grids, uninformed search (`h = 0`),
+Euclidean A*, and Manhattan A* returned the same average path length of
+58.3 steps. Manhattan A\* expanded an average of 361.9 nodes, compared
+with 664.5 for uninformed search---about 45% fewer.
+
+These are the results stated in the report abstract; rerun the
+experiment if you need to reproduce or independently verify them.
+
+## 10. How the Project Was Developed
+
+A simple development sequence for this project is:
+
+1.  **Planned the maze model:** decided to represent the maze as a grid
+    of row-and-column coordinates.
+2.  **Defined movement rules:** allowed movement to adjacent open cells
+    in four directions, with a cost of 1 per move.
+3.  **Implemented maze handling:** added start/goal detection, wall
+    checking, and neighbour generation.
+4.  **Added heuristics:** implemented Manhattan and Euclidean distance.
+5.  \*\*Implemented A\*:\*\* used a priority queue to select the next
+    promising node and stored the best known path costs.
+6.  **Stored parent information:** recorded where each node came from so
+    the final route could be reconstructed.
+7.  **Handled failure cases:** returned an empty path and an unreachable
+    result if the search finished without reaching the goal.
+8.  **Added output and visualization:** displayed explored cells and the
+    final route in the console, with optional plotting or graphical
+    animation.
+9.  **Tested different cases:** used a demo maze, random mazes, and an
+    unreachable example.
+
+## 11. Limitations and Future Improvements
+
+-   The current grid allows only up, down, left, and right movement.
+-   Each move has the same cost (1).
+-   The random-maze generator does not guarantee that a path exists.
+-   A larger maze can require more memory and search time.
+
+Possible improvements: - Add diagonal movement with a matching heuristic
+and movement cost. - Allow different movement costs for different
+cells. - Add an interactive interface where users can draw walls and
+choose start and goal cells. - Compare A\* with BFS and Dijkstra's
+algorithm on the same test mazes. - Record runtime and memory use across
+many generated mazes.
+
+## 12. Project Summary
+
+This project demonstrates how an informed search algorithm can solve a
+pathfinding problem. A maze is modelled as a graph, A\* uses actual and
+estimated costs to guide exploration, and parent information is used to
+reconstruct the shortest route. The project also demonstrates heuristic
+comparison, unreachable-goal handling, and visual representation of the
+search process.
+
+------------------------------------------------------------------------
+
+**Author:** Add your name here\
+**Language:** Python\
+**Topic:** Artificial Intelligence --- Heuristic Search / Pathfinding
